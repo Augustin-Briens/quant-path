@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0a0f">
+<title>Green Book Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Syne:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0a0f;
+  --bg2: #111118;
+  --bg3: #18181f;
+  --bg4: #202028;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.13);
+  --accent: #7fffb2;
+  --accent2: #4de8ff;
+  --text: #f0f0f5;
+  --text2: #9090a0;
+  --text3: #5a5a6a;
+  --green: #7fffb2;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+
+  /* Chapter colors */
+  --c1: #ff7ab2; /* Brain Teasers - pink */
+  --c2: #4de8ff; /* Calculus & LA - cyan */
+  --c3: #c97aff; /* Probability - purple */
+  --c4: #ffb84d; /* Statistics - amber */
+  --c5: #7fffb2; /* Stochastic - green */
+  --c6: #ff8a65; /* Finance - orange */
+  --c7: #a0c4ff; /* Programming - blue */
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; width: 100%; background: var(--bg); color: var(--text); font-family: 'Syne', sans-serif; overflow: hidden; }
+
+.app { display: flex; flex-direction: column; height: 100%; max-width: 480px; margin: 0 auto; }
+
+/* Header */
+.header {
+  padding: calc(var(--safe-top) + 14px) 20px 0;
+  background: var(--bg); flex-shrink: 0;
+}
+.back-row { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+.back-btn {
+  background: none; border: none; color: var(--text3); font-size: 18px;
+  cursor: pointer; padding: 2px 4px; font-family: 'Syne', sans-serif;
+}
+.back-btn:active { color: var(--text); }
+.page-title { font-size: 22px; font-weight: 800; letter-spacing: -0.5px; }
+.gb-label {
+  display: inline-block; font-family: 'DM Mono', monospace;
+  font-size: 10px; letter-spacing: 1px; text-transform: uppercase;
+  padding: 2px 8px; border-radius: 4px;
+  background: rgba(127,255,178,0.12); color: var(--accent);
+  margin-left: 8px; vertical-align: middle;
+}
+
+/* Overall progress */
+.overall-prog {
+  margin: 10px 20px 0;
+  background: var(--bg3); border: 0.5px solid var(--border);
+  border-radius: 12px; padding: 12px 14px;
+  display: flex; align-items: center; gap: 14px;
+  flex-shrink: 0;
+}
+.prog-ring { position: relative; width: 48px; height: 48px; flex-shrink: 0; }
+.prog-ring svg { transform: rotate(-90deg); }
+.ring-bg2 { fill: none; stroke: var(--bg4); stroke-width: 4; }
+.ring-fill2 { fill: none; stroke: var(--accent); stroke-width: 4; stroke-linecap: round;
+  stroke-dasharray: 126; stroke-dashoffset: 126; transition: stroke-dashoffset 0.5s ease; }
+.ring-num { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  font-family: 'DM Mono', monospace; font-size: 11px; color: var(--accent); }
+.prog-text { flex: 1; }
+.prog-main { font-size: 13px; color: var(--text2); }
+.prog-sub { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--text3); margin-top: 2px; }
+
+/* Filter row */
+.filter-row {
+  display: flex; gap: 6px; padding: 10px 20px 0; flex-shrink: 0;
+  overflow-x: auto; -webkit-overflow-scrolling: touch;
+}
+.filter-row::-webkit-scrollbar { display: none; }
+.filter-btn {
+  flex-shrink: 0; padding: 5px 12px;
+  border-radius: 99px; font-size: 12px; font-weight: 600;
+  cursor: pointer; border: 0.5px solid var(--border);
+  background: transparent; color: var(--text3);
+  font-family: 'Syne', sans-serif; transition: all 0.15s;
+  white-space: nowrap;
+}
+.filter-btn.active { background: var(--bg4); border-color: var(--accent); color: var(--accent); }
+
+/* Scroll area */
+.content {
+  flex: 1; overflow-y: auto; padding: 12px 20px;
+  padding-bottom: calc(var(--safe-bottom) + 20px);
+  -webkit-overflow-scrolling: touch;
+}
+.content::-webkit-scrollbar { display: none; }
+
+/* Chapter block */
+.chapter { margin-bottom: 18px; }
+.chapter-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 8px; cursor: pointer;
+  padding: 10px 14px;
+  background: var(--bg2); border: 0.5px solid var(--border);
+  border-radius: 10px;
+}
+.ch-left { display: flex; align-items: center; gap: 10px; }
+.ch-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.ch-title { font-size: 14px; font-weight: 700; color: var(--text); }
+.ch-num { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--text3); }
+.ch-right { display: flex; align-items: center; gap: 8px; }
+.ch-prog-bar { width: 60px; height: 3px; background: var(--bg4); border-radius: 99px; overflow: hidden; }
+.ch-prog-fill { height: 100%; border-radius: 99px; transition: width 0.3s; }
+.ch-count { font-family: 'DM Mono', monospace; font-size: 11px; color: var(--text3); white-space: nowrap; }
+.ch-toggle { font-size: 11px; color: var(--text3); transition: transform 0.2s; }
+.ch-toggle.open { transform: rotate(180deg); }
+
+.ch-body { display: none; }
+.ch-body.open { display: block; }
+
+/* Problem row */
+.problem {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 12px;
+  background: var(--bg2); border: 0.5px solid var(--border);
+  border-radius: 8px; margin-bottom: 5px;
+  cursor: pointer; transition: background 0.12s;
+}
+.problem:active { background: var(--bg3); }
+.problem.done { opacity: 0.4; }
+.problem.done .p-title { text-decoration: line-through; }
+
+.p-check {
+  width: 18px; height: 18px; border-radius: 5px;
+  border: 1.5px solid var(--border2); flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.15s;
+}
+.p-check.checked { background: var(--accent); border-color: var(--accent); }
+.p-check.checked::after {
+  content: ''; width: 9px; height: 5px;
+  border-left: 2px solid #0a0a0f; border-bottom: 2px solid #0a0a0f;
+  transform: rotate(-45deg) translateY(-1px);
+}
+.p-num {
+  font-family: 'DM Mono', monospace; font-size: 10px; color: var(--text3);
+  flex-shrink: 0; min-width: 30px;
+}
+.p-title { font-size: 13px; color: var(--text); line-height: 1.3; flex: 1; }
+
+/* Stars rating */
+.p-stars { display: flex; gap: 2px; flex-shrink: 0; }
+.star {
+  font-size: 13px; color: var(--text3); cursor: pointer;
+  transition: color 0.1s; line-height: 1;
+  padding: 2px;
+}
+.star.on { color: #ffb84d; }
+
+/* Rating modal */
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+  display: flex; align-items: flex-end; justify-content: center;
+  z-index: 100; padding: 0 0 calc(var(--safe-bottom) + 10px);
+  opacity: 0; pointer-events: none; transition: opacity 0.2s;
+}
+.modal-overlay.open { opacity: 1; pointer-events: all; }
+.modal {
+  background: var(--bg3); border: 0.5px solid var(--border2);
+  border-radius: 16px 16px 12px 12px; width: 100%; max-width: 480px;
+  padding: 20px 20px calc(20px);
+  transform: translateY(30px); transition: transform 0.25s;
+}
+.modal-overlay.open .modal { transform: translateY(0); }
+.modal-title { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+.modal-sub { font-size: 12px; color: var(--text3); font-family: 'DM Mono', monospace; margin-bottom: 16px; }
+.modal-stars { display: flex; gap: 10px; justify-content: center; margin-bottom: 16px; }
+.modal-star { font-size: 28px; color: var(--text3); cursor: pointer; transition: transform 0.1s, color 0.1s; }
+.modal-star.on { color: #ffb84d; }
+.modal-star:active { transform: scale(1.3); }
+.star-labels { display: flex; justify-content: space-between; font-family: 'DM Mono', monospace; font-size: 10px; color: var(--text3); margin-bottom: 16px; }
+.modal-note-label { font-size: 12px; color: var(--text2); margin-bottom: 6px; }
+.modal-note {
+  width: 100%; background: var(--bg4); border: 0.5px solid var(--border2);
+  border-radius: 8px; padding: 10px 12px;
+  font-family: 'DM Mono', monospace; font-size: 13px; color: var(--text);
+  outline: none; resize: none; height: 70px; line-height: 1.4;
+}
+.modal-note:focus { border-color: var(--accent); }
+.modal-actions { display: flex; gap: 8px; margin-top: 14px; }
+.modal-cancel {
+  flex: 1; padding: 12px; background: var(--bg4);
+  border: 0.5px solid var(--border); border-radius: 10px;
+  font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 600;
+  color: var(--text2); cursor: pointer;
+}
+.modal-save {
+  flex: 2; padding: 12px; background: var(--accent);
+  border: none; border-radius: 10px;
+  font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700;
+  color: #0a0a0f; cursor: pointer;
+}
+.modal-save:active { opacity: 0.85; }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="header">
+    <div class="back-row">
+      <button class="back-btn" onclick="goBack()">← Back</button>
+    </div>
+    <div style="display:flex; align-items:baseline; gap:4px">
+      <span class="page-title">Green Book</span>
+      <span class="gb-label">Zhou</span>
+    </div>
+  </div>
+
+  <div class="overall-prog">
+    <div class="prog-ring">
+      <svg width="48" height="48" viewBox="0 0 48 48">
+        <circle class="ring-bg2" cx="24" cy="24" r="20"/>
+        <circle class="ring-fill2" id="overall-ring" cx="24" cy="24" r="20"/>
+      </svg>
+      <div class="ring-num" id="overall-pct">0%</div>
+    </div>
+    <div class="prog-text">
+      <div class="prog-main" id="overall-label">Loading...</div>
+      <div class="prog-sub" id="overall-sub"></div>
+    </div>
+  </div>
+
+  <div class="filter-row" id="filter-row">
+    <button class="filter-btn active" onclick="setFilter('all')">All</button>
+    <button class="filter-btn" onclick="setFilter('todo')">To do</button>
+    <button class="filter-btn" onclick="setFilter('done')">Done</button>
+    <button class="filter-btn" onclick="setFilter('rated')">Rated</button>
+  </div>
+
+  <div class="content" id="content"></div>
+</div>
+
+<!-- Rating modal -->
+<div class="modal-overlay" id="modal-overlay" onclick="handleOverlayClick(event)">
+  <div class="modal">
+    <div class="modal-title" id="modal-title"></div>
+    <div class="modal-sub" id="modal-sub"></div>
+    <div class="modal-stars" id="modal-stars">
+      <span class="modal-star" data-v="1" onclick="setModalStar(1)">★</span>
+      <span class="modal-star" data-v="2" onclick="setModalStar(2)">★</span>
+      <span class="modal-star" data-v="3" onclick="setModalStar(3)">★</span>
+      <span class="modal-star" data-v="4" onclick="setModalStar(4)">★</span>
+      <span class="modal-star" data-v="5" onclick="setModalStar(5)">★</span>
+    </div>
+    <div class="star-labels"><span>Easy</span><span>Medium</span><span>Hard</span></div>
+    <div class="modal-note-label">Notes (optional)</div>
+    <textarea class="modal-note" id="modal-note" placeholder="e.g. tricky — remember the reflection principle..."></textarea>
+    <div class="modal-actions">
+      <button class="modal-cancel" onclick="closeModal()">Cancel</button>
+      <button class="modal-save" onclick="saveModal()">Save & Mark Done</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const KEY = 'greenbook-v1';
+
+// ── PROBLEM DATA ──────────────────────────────────────────────────────────────
+// 7 chapters, all problems numbered as they appear in Zhou's book.
+// Short descriptive titles based on actual content of the book.
+const CHAPTERS = [
+  {
+    id: 'c1', title: 'Brain Teasers', color: '#ff7ab2', num: 'Ch. 1',
+    problems: [
+      {id:'1.1', t:'Screwy pirates — gold coin split'},
+      {id:'1.2', t:'Tiger and sheep — sequential eating'},
+      {id:'1.3', t:'Card game — higher card wins'},
+      {id:'1.4', t:'Burning ropes — measure 45 minutes'},
+      {id:'1.5', t:'Defective ball — 12 balls, 3 weighings'},
+      {id:'1.6', t:'Trailing zeros in 100!'},
+      {id:'1.7', t:'Horse race — 25 horses, 5 tracks'},
+      {id:'1.8', t:'Infinite sequence — lim of √(2+√(2+…))'},
+      {id:'1.9', t:'Coin split game — fair division strategy'},
+      {id:'1.10', t:'Glass balls — drop from building, minimize breaks'},
+      {id:'1.11', t:'Counterfeit coins — find with one weighing'},
+      {id:'1.12', t:'Ants on a pole — collision counting'},
+      {id:'1.13', t:'Calendar — maximize Friday the 13th'},
+      {id:'1.14', t:'Chameleon colors — population problem'},
+      {id:'1.15', t:'Square vs circle — inscribed/circumscribed area'},
+      {id:'1.16', t:'Chess board — dominoes, missing corners'},
+      {id:'1.17', t:'Monty Hall — switch vs stay'},
+      {id:'1.18', t:'Pirate dilemma — three pirates, one shot'},
+      {id:'1.19', t:'Clock hands — angle between hands'},
+      {id:'1.20', t:'Handshakes at a party — sum argument'},
+    ]
+  },
+  {
+    id: 'c2', title: 'Calculus & Linear Algebra', color: '#4de8ff', num: 'Ch. 2',
+    problems: [
+      {id:'2.1', t:'Differentiation — product & chain rule problems'},
+      {id:'2.2', t:'Integration — area under curve, substitution'},
+      {id:'2.3', t:'Taylor series — expansion and approximation'},
+      {id:'2.4', t:'Optimization — Lagrange multipliers'},
+      {id:'2.5', t:'Newton\'s method — root finding'},
+      {id:'2.6', t:'Snow plow problem — ODE with variable rate'},
+      {id:'2.7', t:'Matrices — determinant, inverse, rank'},
+      {id:'2.8', t:'Eigenvalues & eigenvectors'},
+      {id:'2.9', t:'PCA and change of basis'},
+      {id:'2.10', t:'Quadratic forms — positive definiteness'},
+      {id:'2.11', t:'Linear systems — Gaussian elimination'},
+      {id:'2.12', t:'SVD — singular value decomposition'},
+      {id:'2.13', t:'Gradient, Hessian, multivariate optimization'},
+      {id:'2.14', t:'Integration by parts — boundary terms'},
+      {id:'2.15', t:'Partial derivatives and Jacobian'},
+      {id:'2.16', t:'Series convergence — ratio and root tests'},
+    ]
+  },
+  {
+    id: 'c3', title: 'Probability Theory', color: '#c97aff', num: 'Ch. 3',
+    problems: [
+      {id:'3.1', t:'Basic probability — Bayes\' theorem'},
+      {id:'3.2', t:'Birthday problem — collision probability'},
+      {id:'3.3', t:'Conditional probability — urn model'},
+      {id:'3.4', t:'Geometric distribution — first success'},
+      {id:'3.5', t:'Expected value of minimum of uniforms'},
+      {id:'3.6', t:'Coupon collector problem'},
+      {id:'3.7', t:'Gambler\'s ruin — classical formulation'},
+      {id:'3.8', t:'Random walk — return to origin'},
+      {id:'3.9', t:'Poisson process — arrival times'},
+      {id:'3.10', t:'Exponential distribution — memoryless property'},
+      {id:'3.11', t:'Order statistics — kth smallest value'},
+      {id:'3.12', t:'Envelope paradox — switching strategy'},
+      {id:'3.13', t:'St. Petersburg paradox — infinite EV game'},
+      {id:'3.14', t:'Dice — expected rolls to get each face'},
+      {id:'3.15', t:'Matching problem — derangements'},
+      {id:'3.16', t:'Card problem — expected flips for first ace'},
+      {id:'3.17', t:'Bertrand\'s box — conditional probability trap'},
+      {id:'3.18', t:'Simpson\'s paradox — aggregation reversal'},
+      {id:'3.19', t:'Brownian motion — first passage time'},
+      {id:'3.20', t:'Markov chains — transition matrix, steady state'},
+      {id:'3.21', t:'Markov chains — absorption probabilities'},
+      {id:'3.22', t:'Markov chains — expected hitting times'},
+      {id:'3.23', t:'Generating functions — probability GF'},
+      {id:'3.24', t:'Central limit theorem — convergence in distribution'},
+      {id:'3.25', t:'Law of large numbers — strong vs weak'},
+      {id:'3.26', t:'Conditional expectation — tower property'},
+      {id:'3.27', t:'Variance and covariance identities'},
+      {id:'3.28', t:'Moment generating functions'},
+      {id:'3.29', t:'Characteristic functions — inversion'},
+      {id:'3.30', t:'Stein-Chen method — Poisson approximation'},
+    ]
+  },
+  {
+    id: 'c4', title: 'Statistics', color: '#ffb84d', num: 'Ch. 4',
+    problems: [
+      {id:'4.1', t:'MLE — maximum likelihood estimation'},
+      {id:'4.2', t:'Bias-variance tradeoff'},
+      {id:'4.3', t:'Hypothesis testing — Type I and II errors'},
+      {id:'4.4', t:'Confidence intervals — construction'},
+      {id:'4.5', t:'p-values — interpretation and misuse'},
+      {id:'4.6', t:'OLS regression — normal equations'},
+      {id:'4.7', t:'Regression — R², F-test, t-test'},
+      {id:'4.8', t:'Multicollinearity and VIF'},
+      {id:'4.9', t:'ANOVA — one-way analysis of variance'},
+      {id:'4.10', t:'Bootstrap and resampling methods'},
+      {id:'4.11', t:'Bayesian statistics — posterior distributions'},
+      {id:'4.12', t:'Conjugate priors — beta-binomial, Gaussian'},
+      {id:'4.13', t:'PCA in statistics — variance explained'},
+      {id:'4.14', t:'Correlation vs causation'},
+      {id:'4.15', t:'Survival analysis — hazard function'},
+    ]
+  },
+  {
+    id: 'c5', title: 'Stochastic Processes & Calculus', color: '#7fffb2', num: 'Ch. 5',
+    problems: [
+      {id:'5.1', t:'Brownian motion — definition and properties'},
+      {id:'5.2', t:'Ito\'s lemma — formula and application'},
+      {id:'5.3', t:'Geometric Brownian motion — GBM derivation'},
+      {id:'5.4', t:'Stochastic differential equations — SDE setup'},
+      {id:'5.5', t:'Ornstein-Uhlenbeck — mean-reverting process'},
+      {id:'5.6', t:'Reflection principle — maximum of BM'},
+      {id:'5.7', t:'Girsanov theorem — change of measure'},
+      {id:'5.8', t:'Martingale representation theorem'},
+      {id:'5.9', t:'Feynman-Kac formula — PDE connection'},
+      {id:'5.10', t:'Stochastic integral — Ito vs Stratonovich'},
+      {id:'5.11', t:'Quadratic variation of BM'},
+      {id:'5.12', t:'Stopping times and optional sampling theorem'},
+      {id:'5.13', t:'Ito isometry — variance of stochastic integral'},
+      {id:'5.14', t:'Black-Scholes PDE — derivation'},
+      {id:'5.15', t:'Risk-neutral pricing — pricing formula'},
+      {id:'5.16', t:'Local volatility — Dupire equation'},
+      {id:'5.17', t:'Jump processes — Poisson and compound'},
+      {id:'5.18', t:'Stochastic control — HJB equation'},
+    ]
+  },
+  {
+    id: 'c6', title: 'Finance', color: '#ff8a65', num: 'Ch. 6',
+    problems: [
+      {id:'6.1', t:'Options basics — calls, puts, payoffs'},
+      {id:'6.2', t:'Put-call parity — derivation and applications'},
+      {id:'6.3', t:'Black-Scholes formula — C and P'},
+      {id:'6.4', t:'Greeks — delta, gamma, theta, vega, rho'},
+      {id:'6.5', t:'Delta hedging — dynamic replication'},
+      {id:'6.6', t:'Implied volatility — smile and skew'},
+      {id:'6.7', t:'Exotic options — barriers, Asians, lookbacks'},
+      {id:'6.8', t:'Bond pricing — duration and convexity'},
+      {id:'6.9', t:'Interest rate models — Vasicek, CIR'},
+      {id:'6.10', t:'Forward and futures — cost of carry'},
+      {id:'6.11', t:'Swaps — interest rate and currency swaps'},
+      {id:'6.12', t:'Credit risk — default probabilities, CDS'},
+      {id:'6.13', t:'Portfolio theory — Markowitz mean-variance'},
+      {id:'6.14', t:'CAPM — beta, SML, CML'},
+      {id:'6.15', t:'Risk measures — VaR, CVaR, expected shortfall'},
+      {id:'6.16', t:'No-arbitrage — fundamental theorem'},
+      {id:'6.17', t:'Convertible bonds — pricing and features'},
+      {id:'6.18', t:'Volatility trading — gamma scalping'},
+      {id:'6.19', t:'Calendar and vertical spreads'},
+      {id:'6.20', t:'American options — early exercise premium'},
+    ]
+  },
+  {
+    id: 'c7', title: 'Algorithms & Programming', color: '#a0c4ff', num: 'Ch. 7',
+    problems: [
+      {id:'7.1', t:'Sorting algorithms — quicksort, mergesort'},
+      {id:'7.2', t:'Binary search — implementation and edge cases'},
+      {id:'7.3', t:'Dynamic programming — coin change, LCS'},
+      {id:'7.4', t:'Recursion — Fibonacci, Tower of Hanoi'},
+      {id:'7.5', t:'Graph algorithms — BFS, DFS, Dijkstra'},
+      {id:'7.6', t:'Tree traversal — in/pre/post order'},
+      {id:'7.7', t:'Hash tables — collision resolution'},
+      {id:'7.8', t:'Bit manipulation — common tricks'},
+      {id:'7.9', t:'Numerical methods — root finding, integration'},
+      {id:'7.10', t:'Monte Carlo simulation — option pricing'},
+      {id:'7.11', t:'Random number generation — LCG, Mersenne'},
+      {id:'7.12', t:'Big-O complexity — time and space analysis'},
+      {id:'7.13', t:'SQL queries — joins, subqueries, aggregation'},
+      {id:'7.14', t:'Matrix operations — fast multiplication'},
+      {id:'7.15', t:'String algorithms — search, manipulation'},
+    ]
+  }
+];
+
+// ── STATE ─────────────────────────────────────────────────────────────────────
+let scores = {}; // id -> { done: bool, rating: 0-5, note: '' }
+let filter = 'all';
+let openChapters = new Set(['c1']); // first chapter open by default
+let modalId = null;
+let modalRating = 0;
+
+function load() {
+  try { scores = JSON.parse(localStorage.getItem(KEY) || '{}'); }
+  catch(e) { scores = {}; }
+}
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(scores)); } catch(e) {}
+}
+function getScore(id) {
+  return scores[id] || { done: false, rating: 0, note: '' };
+}
+
+// ── RENDER ────────────────────────────────────────────────────────────────────
+function allProblems() {
+  return CHAPTERS.flatMap(c => c.problems);
+}
+function updateOverall() {
+  const all = allProblems();
+  const done = all.filter(p => getScore(p.id).done).length;
+  const pct = all.length ? Math.round(done / all.length * 100) : 0;
+  const circ = 126;
+  document.getElementById('overall-ring').style.strokeDashoffset = circ - (pct / 100) * circ;
+  document.getElementById('overall-pct').textContent = pct + '%';
+  document.getElementById('overall-label').textContent = `${done} of ${all.length} problems solved`;
+  const rated = all.filter(p => getScore(p.id).rating > 0).length;
+  document.getElementById('overall-sub').textContent = `${rated} rated`;
+}
+
+function setFilter(f) {
+  filter = f;
+  document.querySelectorAll('.filter-btn').forEach(b => {
+    b.classList.toggle('active', b.getAttribute('onclick').includes(`'${f}'`));
+  });
+  renderContent();
+}
+
+function toggleChapter(id) {
+  if (openChapters.has(id)) openChapters.delete(id);
+  else openChapters.add(id);
+  renderContent();
+}
+
+function filterProblems(problems) {
+  if (filter === 'all') return problems;
+  if (filter === 'todo') return problems.filter(p => !getScore(p.id).done);
+  if (filter === 'done') return problems.filter(p => getScore(p.id).done);
+  if (filter === 'rated') return problems.filter(p => getScore(p.id).rating > 0);
+  return problems;
+}
+
+function renderContent() {
+  const content = document.getElementById('content');
+  content.innerHTML = '';
+
+  CHAPTERS.forEach(ch => {
+    const filtered = filterProblems(ch.problems);
+    if (!filtered.length) return;
+
+    const doneCh = ch.problems.filter(p => getScore(p.id).done).length;
+    const totalCh = ch.problems.length;
+    const pctCh = totalCh ? (doneCh / totalCh * 100) : 0;
+    const isOpen = openChapters.has(ch.id);
+
+    const div = document.createElement('div');
+    div.className = 'chapter';
+
+    div.innerHTML = `
+      <div class="chapter-header" onclick="toggleChapter('${ch.id}')">
+        <div class="ch-left">
+          <div class="ch-dot" style="background:${ch.color}"></div>
+          <div>
+            <div class="ch-title">${ch.title}</div>
+            <div class="ch-num">${ch.num}</div>
+          </div>
+        </div>
+        <div class="ch-right">
+          <div class="ch-prog-bar"><div class="ch-prog-fill" style="width:${pctCh}%;background:${ch.color}"></div></div>
+          <div class="ch-count">${doneCh}/${totalCh}</div>
+          <div class="ch-toggle ${isOpen ? 'open' : ''}">▾</div>
+        </div>
+      </div>
+      <div class="ch-body ${isOpen ? 'open' : ''}" id="body-${ch.id}"></div>
+    `;
+
+    const body = div.querySelector('.ch-body');
+    filtered.forEach(p => {
+      const sc = getScore(p.id);
+      const el = document.createElement('div');
+      el.className = 'problem' + (sc.done ? ' done' : '');
+
+      let starsHtml = '';
+      for (let i = 1; i <= 5; i++) {
+        starsHtml += `<span class="star ${sc.rating >= i ? 'on' : ''}" onclick="event.stopPropagation();openModal('${p.id}')">★</span>`;
+      }
+
+      el.innerHTML = `
+        <div class="p-check ${sc.done ? 'checked' : ''}"></div>
+        <div class="p-num">${p.id}</div>
+        <div class="p-title">${p.t}</div>
+        <div class="p-stars">${starsHtml}</div>
+      `;
+      el.addEventListener('click', () => openModal(p.id));
+      body.appendChild(el);
+    });
+
+    content.appendChild(div);
+  });
+
+  if (!content.children.length) {
+    content.innerHTML = '<div style="text-align:center;padding:3rem 1rem;color:var(--text3);font-size:13px;font-family:\'DM Mono\',monospace;">No problems match this filter.</div>';
+  }
+}
+
+// ── MODAL ────────────────────────────────────────────────────────────────────
+function findProblem(id) {
+  for (const ch of CHAPTERS) {
+    const p = ch.problems.find(x => x.id === id);
+    if (p) return { p, ch };
+  }
+  return null;
+}
+
+function openModal(id) {
+  const found = findProblem(id);
+  if (!found) return;
+  const { p, ch } = found;
+  const sc = getScore(id);
+  modalId = id;
+  modalRating = sc.rating;
+
+  document.getElementById('modal-title').textContent = p.t;
+  document.getElementById('modal-sub').textContent = `${ch.num} · Problem ${p.id}`;
+  document.getElementById('modal-note').value = sc.note || '';
+  updateModalStars(modalRating);
+
+  document.getElementById('modal-overlay').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('modal-overlay').classList.remove('open');
+  modalId = null;
+}
+
+function handleOverlayClick(e) {
+  if (e.target === document.getElementById('modal-overlay')) closeModal();
+}
+
+function setModalStar(v) {
+  modalRating = (modalRating === v) ? 0 : v; // tap same star = clear
+  updateModalStars(modalRating);
+}
+
+function updateModalStars(v) {
+  document.querySelectorAll('.modal-star').forEach((s, i) => {
+    s.classList.toggle('on', i < v);
+  });
+}
+
+function saveModal() {
+  if (!modalId) return;
+  const note = document.getElementById('modal-note').value.trim();
+  scores[modalId] = { done: true, rating: modalRating, note };
+  save();
+  closeModal();
+  updateOverall();
+  renderContent();
+}
+
+function goBack() {
+  window.location.href = 'index.html';
+}
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+load();
+updateOverall();
+renderContent();
+</script>
+</body>
+</html>

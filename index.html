@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Quant Path">
+<meta name="theme-color" content="#0a0a0f">
+<title>Quant Path</title>
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,300&family=Syne:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#0a0a0f;--bg2:#111118;--bg3:#18181f;--bg4:#202028;
+  --border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.13);
+  --accent:#7fffb2;--accent2:#4de8ff;
+  --text:#f0f0f5;--text2:#9090a0;--text3:#5a5a6a;
+  --radius:12px;
+  --safe-top:env(safe-area-inset-top,0px);
+  --safe-bottom:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;width:100%;background:var(--bg);color:var(--text);font-family:'Syne',sans-serif;overflow:hidden;user-select:none}
+.app{display:flex;flex-direction:column;height:100%;width:100%;max-width:480px;margin:0 auto}
+
+.header{padding:calc(var(--safe-top) + 14px) 20px 0;background:var(--bg);flex-shrink:0}
+.header-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:2px}
+.app-title{font-size:24px;font-weight:800;letter-spacing:-0.5px;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.header-date{font-family:'DM Mono',monospace;font-size:11px;color:var(--text3)}
+.gb-btn{background:rgba(127,255,178,0.1);border:0.5px solid rgba(127,255,178,0.3);border-radius:8px;padding:5px 11px;font-family:'Syne',sans-serif;font-size:11px;font-weight:700;color:var(--accent);cursor:pointer}
+
+.tabs{display:flex;gap:4px;padding:10px 20px 0;flex-shrink:0}
+.tab{flex:1;padding:8px 2px;background:var(--bg3);border:0.5px solid var(--border);border-radius:10px;font-family:'Syne',sans-serif;font-size:11px;font-weight:600;color:var(--text3);cursor:pointer;transition:all 0.2s;text-align:center}
+.tab.active{background:var(--bg4);border-color:var(--accent);color:var(--accent)}
+
+.content{flex:1;overflow-y:auto;padding:12px 20px;padding-bottom:calc(var(--safe-bottom) + 80px);-webkit-overflow-scrolling:touch}
+.content::-webkit-scrollbar{display:none}
+
+.add-area{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;padding:12px 20px calc(var(--safe-bottom) + 12px);background:linear-gradient(transparent,var(--bg) 30%)}
+.add-row{display:flex;gap:8px}
+.add-input{flex:1;padding:12px 14px;background:var(--bg3);border:0.5px solid var(--border2);border-radius:var(--radius);font-family:'Syne',sans-serif;font-size:14px;font-weight:500;color:var(--text);outline:none}
+.add-input::placeholder{color:var(--text3)}
+.add-input:focus{border-color:var(--accent)}
+.add-btn{padding:12px 18px;background:var(--accent);border:none;border-radius:var(--radius);font-family:'Syne',sans-serif;font-size:18px;font-weight:700;color:#0a0a0f;cursor:pointer}
+.add-btn:active{opacity:0.8;transform:scale(0.96)}
+
+.item{display:flex;align-items:flex-start;gap:12px;padding:11px 13px;background:var(--bg2);border:0.5px solid var(--border);border-radius:var(--radius);margin-bottom:6px;cursor:pointer;position:relative;overflow:hidden}
+.item::before{content:'';position:absolute;left:0;top:0;bottom:0;width:2px;background:transparent;transition:background 0.2s}
+.item.done::before{background:var(--accent)}
+.item:active{background:var(--bg3)}
+.item.done{opacity:0.4}
+.item.done .item-text{text-decoration:line-through}
+.checkbox{width:20px;height:20px;border-radius:6px;border:1.5px solid var(--border2);flex-shrink:0;margin-top:1px;transition:all 0.2s;position:relative}
+.checkbox.checked{background:var(--accent);border-color:var(--accent)}
+.checkbox.checked::after{content:'';position:absolute;width:10px;height:6px;border-left:2px solid #0a0a0f;border-bottom:2px solid #0a0a0f;transform:rotate(-45deg);top:4px;left:3px}
+.item-body{flex:1;min-width:0}
+.item-text{font-size:13px;line-height:1.4;color:var(--text);font-weight:500}
+.item-sub{font-size:11px;color:var(--text3);font-family:'DM Mono',monospace;margin-top:2px}
+.item-tag{display:inline-block;margin-top:4px;font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.8px;text-transform:uppercase;padding:2px 7px;border-radius:4px}
+.tag-daily{background:rgba(127,255,178,0.12);color:#7fffb2}
+.tag-prob {background:rgba(201,122,255,0.15);color:#c97aff}
+.tag-prog {background:rgba(77,232,255,0.12); color:#4de8ff}
+.tag-math {background:rgba(201,122,255,0.15);color:#c97aff}
+.tag-stoch{background:rgba(77,232,255,0.12); color:#4de8ff}
+.tag-stat {background:rgba(255,184,77,0.15); color:#ffb84d}
+.tag-linalg{background:rgba(255,122,178,0.15);color:#ff7ab2}
+.del-btn{background:none;border:none;color:var(--text3);font-size:14px;cursor:pointer;padding:2px 4px;flex-shrink:0;opacity:0}
+.item:hover .del-btn{opacity:1}
+
+.section-head{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:1.2px;text-transform:uppercase;color:var(--text3);margin-bottom:8px;display:flex;align-items:center;justify-content:space-between}
+
+/* Daily */
+.day-header{background:var(--bg2);border:0.5px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:14px}
+.day-date{font-family:'DM Mono',monospace;font-size:11px;color:var(--text3);margin-bottom:4px}
+.day-label{font-size:15px;font-weight:700;color:var(--text)}
+.day-bar{height:3px;background:var(--bg4);border-radius:99px;overflow:hidden;margin:10px 0 4px}
+.day-bar-fill{height:100%;background:var(--accent);border-radius:99px;transition:width 0.4s}
+.day-meta{font-family:'DM Mono',monospace;font-size:10px;color:var(--accent);margin-bottom:8px}
+.streak-row{display:flex;gap:4px}
+.sdot{width:8px;height:8px;border-radius:50%;background:var(--bg4)}
+.sdot.lit{background:var(--accent)}
+
+/* Maths stars */
+.mstars{display:flex;gap:2px;flex-shrink:0}
+.mstar{font-size:13px;color:var(--text3);cursor:pointer;padding:1px;transition:color 0.1s;line-height:1}
+.mstar.on{color:#ffb84d}
+
+/* Notes */
+.note-card{background:var(--bg2);border:0.5px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:8px;position:relative}
+.note-card textarea{width:100%;background:transparent;border:none;outline:none;resize:none;font-family:'DM Mono',monospace;font-size:13px;line-height:1.6;color:var(--text);min-height:70px}
+.note-date{font-family:'DM Mono',monospace;font-size:10px;color:var(--text3);margin-top:8px}
+.note-del{position:absolute;top:10px;right:10px;background:none;border:none;color:var(--text3);font-size:16px;cursor:pointer;padding:4px}
+
+/* Timeline */
+.tl-month{margin-bottom:20px}
+.tl-month-label{font-family:'DM Mono',monospace;font-size:10px;letter-spacing:1.2px;text-transform:uppercase;color:var(--text3);margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.tl-month-label::after{content:'';flex:1;height:0.5px;background:var(--border)}
+.tl-phase-hdr{font-size:13px;font-weight:700;color:var(--text);padding:10px 12px;border-left:3px solid;border-radius:0 8px 8px 0;background:var(--bg3);margin-bottom:12px}
+.tl-card{background:var(--bg2);border:0.5px solid var(--border);border-radius:12px;padding:11px 13px;margin-bottom:7px}
+.tl-tag{display:inline-block;font-family:'DM Mono',monospace;font-size:9px;letter-spacing:0.8px;text-transform:uppercase;padding:2px 7px;border-radius:4px;margin-bottom:5px}
+.tl-tag-prob{background:rgba(201,122,255,0.15);color:#c97aff}
+.tl-tag-leet{background:rgba(127,255,178,0.12);color:#7fffb2}
+.tl-tag-apps{background:rgba(77,232,255,0.12);color:#4de8ff}
+.tl-tag-cv{background:rgba(255,122,178,0.15);color:#ff7ab2}
+.tl-tag-tip{background:rgba(255,184,77,0.15);color:#ffb84d}
+.tl-tag-warn{background:rgba(255,80,80,0.15);color:#ff6060}
+.tl-card-title{font-size:13px;font-weight:700;color:var(--text);margin-bottom:3px}
+.tl-card-body{font-size:12px;color:var(--text2);line-height:1.5}
+.tl-toggle{display:flex;align-items:center;gap:8px;margin-top:8px;cursor:pointer}
+.tl-chk{width:16px;height:16px;border-radius:4px;border:1.5px solid var(--border2);flex-shrink:0;position:relative}
+.tl-chk.checked{background:var(--accent);border-color:var(--accent)}
+.tl-chk.checked::after{content:'';position:absolute;width:8px;height:5px;border-left:2px solid #0a0a0f;border-bottom:2px solid #0a0a0f;transform:rotate(-45deg);top:3px;left:2px}
+.tl-chk-label{font-size:11px;color:var(--text3);font-family:'DM Mono',monospace}
+.tl-prog-bar{height:3px;background:var(--bg4);border-radius:99px;margin:12px 0 4px;overflow:hidden}
+.tl-prog-fill{height:100%;background:var(--accent);border-radius:99px;transition:width 0.4s}
+.tl-prog-label{font-family:'DM Mono',monospace;font-size:10px;color:var(--text3);margin-bottom:14px}
+
+.empty-state{text-align:center;padding:3rem 1rem;color:var(--text3);font-size:13px;font-family:'DM Mono',monospace}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="header-top">
+      <div class="app-title">QUANT PATH</div>
+      <button class="gb-btn" onclick="window.location.href='greenbook.html'">📗 Green Book</button>
+    </div>
+    <div class="header-date" id="header-date"></div>
+  </div>
+  <div class="tabs">
+    <div class="tab active" onclick="switchTab('daily')">Daily</div>
+    <div class="tab" onclick="switchTab('maths')">Maths</div>
+    <div class="tab" onclick="switchTab('timeline')">Timeline</div>
+    <div class="tab" onclick="switchTab('notes')">Notes</div>
+  </div>
+  <div class="content" id="content"></div>
+  <div class="add-area" id="add-area"></div>
+</div>
+<script>
+/* ── KEYS ── */
+const DAILY_DONE_KEY = 'qp-daily-done-v1';
+const CUSTOM_DAILY_KEY = 'qp-custom-daily-v1';
+const STREAK_KEY = 'qp-streak-v1';
+const MATHS_KEY  = 'qp-maths-v1';
+const NOTES_KEY  = 'qp-notes-v1';
+const TL_KEY     = 'qp-tl-v1';
+
+let currentTab = 'daily';
+
+/* ── DATE HELPERS ── */
+function todayStr() {
+  const d = new Date();
+  return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
+}
+function fmtDate(d) {
+  const W=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  return W[d.getDay()]+' '+d.getDate()+' '+M[d.getMonth()]+' '+d.getFullYear();
+}
+function setDate(){ document.getElementById('header-date').textContent=fmtDate(new Date()); }
+
+/* ── DAILY ── */
+const FIXED = [
+  {id:'d1', text:'20 min Zetamac', sub:'beat yesterday\'s score — track it in Notes', tag:'daily'},
+  {id:'d2', text:'1 Green Book problem', sub:'timed, from scratch — log difficulty in tracker', tag:'prob'},
+  {id:'d3', text:'1 Leetcode problem in C++', sub:'medium preferred — understand fully before moving on', tag:'prog'},
+  {id:'d4', text:'tradinginterview.com session', sub:'probability drill or mock interview — 15 min minimum', tag:'daily'},
+  {id:'d5', text:'Review yesterday\'s mistakes', sub:'rework anything wrong or slow — no skipping', tag:'daily'},
+];
+
+function getDailyDone() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(DAILY_DONE_KEY)||'{}');
+    if (raw.date !== todayStr()) return {date:todayStr(), done:{}};
+    return raw;
+  } catch(e) { return {date:todayStr(), done:{}}; }
+}
+function saveDailyDone(s){ try{localStorage.setItem(DAILY_DONE_KEY,JSON.stringify(s));}catch(e){} }
+function getCustom(){ try{return JSON.parse(localStorage.getItem(CUSTOM_DAILY_KEY)||'[]');}catch(e){return[];} }
+function saveCustom(a){ try{localStorage.setItem(CUSTOM_DAILY_KEY,JSON.stringify(a));}catch(e){} }
+
+function getStreak(){ try{return JSON.parse(localStorage.getItem(STREAK_KEY)||'{"n":0,"last":""}');}catch(e){return{n:0,last:''};} }
+function saveStreak(s){ try{localStorage.setItem(STREAK_KEY,JSON.stringify(s));}catch(e){} }
+function updateStreak(allDone){
+  if(!allDone) return;
+  const s=getStreak(), today=todayStr();
+  if(s.last===today) return;
+  const yd=new Date(); yd.setDate(yd.getDate()-1);
+  const ydStr=yd.getFullYear()+'-'+(yd.getMonth()+1)+'-'+yd.getDate();
+  s.n = s.last===ydStr ? s.n+1 : 1;
+  s.last=today;
+  saveStreak(s);
+}
+
+function renderDaily(){
+  const content=document.getElementById('content');
+  content.innerHTML='';
+  const ds=getDailyDone();
+  const custom=getCustom();
+  const all=[...FIXED,...custom];
+  const doneCount=all.filter(i=>ds.done[i.id]).length;
+  const pct=all.length?Math.round(doneCount/all.length*100):0;
+  const allDone=doneCount===all.length;
+  updateStreak(allDone);
+  const streak=getStreak().n;
+  const dots=Array.from({length:7},(_,i)=>`<div class="sdot ${i<Math.min(streak,7)?'lit':''}"></div>`).join('');
+
+  const hdr=document.createElement('div');
+  hdr.className='day-header';
+  hdr.innerHTML=`
+    <div class="day-date">${fmtDate(new Date())}</div>
+    <div class="day-label">${allDone?'All done — great work!':'Today\'s checklist'}</div>
+    <div class="day-bar"><div class="day-bar-fill" style="width:${pct}%"></div></div>
+    <div class="day-meta">${doneCount}/${all.length} done · ${pct}%${streak>1?' · '+streak+'-day streak':''}</div>
+    <div class="streak-row">${dots}</div>
+  `;
+  content.appendChild(hdr);
+
+  const sh=document.createElement('div');
+  sh.className='section-head';
+  sh.textContent='Every day';
+  content.appendChild(sh);
+
+  all.forEach((item,idx)=>{
+    const done=!!ds.done[item.id];
+    const isCustom=idx>=FIXED.length;
+    const el=document.createElement('div');
+    el.className='item'+(done?' done':'');
+    el.innerHTML=`
+      <div class="checkbox ${done?'checked':''}"></div>
+      <div class="item-body">
+        <div class="item-text">${item.text}</div>
+        ${item.sub?`<div class="item-sub">${item.sub}</div>`:''}
+        <span class="item-tag tag-${item.tag}">${item.tag}</span>
+      </div>
+      ${isCustom?`<button class="del-btn" onclick="event.stopPropagation();delCustom('${item.id}')">✕</button>`:''}
+    `;
+    el.addEventListener('click',()=>{
+      if(done) delete ds.done[item.id]; else ds.done[item.id]=true;
+      saveDailyDone(ds);
+      renderDaily();
+    });
+    content.appendChild(el);
+  });
+
+  document.getElementById('add-area').innerHTML=`
+    <div class="add-row">
+      <input class="add-input" id="new-daily" placeholder="Add daily task..."/>
+      <button class="add-btn" onclick="addCustom()">+</button>
+    </div>
+  `;
+  document.getElementById('new-daily').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addCustom();}});
+}
+
+function addCustom(){
+  const inp=document.getElementById('new-daily');
+  const text=inp.value.trim();
+  if(!text)return;
+  const arr=getCustom();
+  arr.push({id:'cd'+Date.now(),text,sub:'',tag:'daily'});
+  saveCustom(arr);
+  inp.value='';
+  renderDaily();
+}
+function delCustom(id){
+  saveCustom(getCustom().filter(i=>i.id!==id));
+  renderDaily();
+}
+
+/* ── MATHS ── */
+const MATHS=[
+  {id:'ms1',title:'Probability',tag:'prob',items:[
+    {id:'m1', t:'Combinatorics — permutations, combinations, inclusion-exclusion'},
+    {id:'m2', t:'Conditional probability & Bayes\' theorem'},
+    {id:'m3', t:'Discrete distributions — Binomial, Geometric, Poisson'},
+    {id:'m4', t:'Continuous distributions — Uniform, Exponential, Normal, LogNormal'},
+    {id:'m5', t:'Expectation, variance, covariance — key identities'},
+    {id:'m6', t:'Law of total expectation & variance (tower property)'},
+    {id:'m7', t:'Moment generating functions & characteristic functions'},
+    {id:'m8', t:'Order statistics — min, max, kth smallest'},
+    {id:'m9', t:'Markov chains — transition matrix, stationary distribution'},
+    {id:'m10',t:'Markov chains — absorption probabilities & expected hitting times'},
+    {id:'m11',t:'Gambler\'s ruin — full derivation, both absorbing states'},
+    {id:'m12',t:'Poisson process — inter-arrival times, superposition, thinning'},
+    {id:'m13',t:'Central limit theorem — statement, when it applies, Berry-Esseen'},
+    {id:'m14',t:'Law of large numbers — strong vs weak distinction'},
+    {id:'m15',t:'Generating functions — PGF for common distributions'},
+    {id:'m16',t:'Coupon collector, birthday problem, matching / derangements'},
+    {id:'m17',t:'Conditional expectation as best predictor — projection property'},
+  ]},
+  {id:'ms2',title:'Stochastic Calculus',tag:'stoch',items:[
+    {id:'m18',t:'Brownian motion — definition, properties, quadratic variation'},
+    {id:'m19',t:'Itô\'s lemma — derivation and applying to f(t, B_t)'},
+    {id:'m20',t:'Geometric Brownian motion — solve the SDE from scratch'},
+    {id:'m21',t:'Ornstein-Uhlenbeck — mean-reverting SDE, explicit solution'},
+    {id:'m22',t:'Itô integral — definition, Itô isometry, Itô vs Stratonovich'},
+    {id:'m23',t:'Martingales — definition, optional sampling, Doob\'s inequalities'},
+    {id:'m24',t:'Girsanov theorem — change of measure, Radon-Nikodym derivative'},
+    {id:'m25',t:'Feynman-Kac formula — linking PDE to conditional expectation'},
+    {id:'m26',t:'Black-Scholes PDE — full derivation via delta hedging argument'},
+    {id:'m27',t:'Risk-neutral pricing — fundamental theorem of asset pricing'},
+    {id:'m28',t:'Reflection principle — distribution of max of Brownian motion'},
+    {id:'m29',t:'Stopping times — definition, strong Markov property'},
+  ]},
+  {id:'ms3',title:'Statistics',tag:'stat',items:[
+    {id:'m30',t:'MLE — likelihood, score function, Fisher information, CRLB'},
+    {id:'m31',t:'Bias-variance tradeoff — formal decomposition of MSE'},
+    {id:'m32',t:'Hypothesis testing — Neyman-Pearson, p-values, Type I/II, power'},
+    {id:'m33',t:'Confidence intervals — construction from pivot statistics'},
+    {id:'m34',t:'OLS regression — normal equations, R², F-test, t-test, assumptions'},
+    {id:'m35',t:'Bayesian inference — prior/posterior, conjugate priors, MAP vs MLE'},
+    {id:'m36',t:'Bootstrap — empirical distribution, percentile vs BCa intervals'},
+    {id:'m37',t:'PCA — covariance eigendecomposition, variance explained, scree plot'},
+    {id:'m38',t:'Time series — stationarity, ACF/PACF, ARMA identification'},
+    {id:'m39',t:'Multiple testing — Bonferroni, FDR, Benjamini-Hochberg'},
+  ]},
+  {id:'ms4',title:'Linear Algebra',tag:'linalg',items:[
+    {id:'m40',t:'Matrix ops — determinant, inverse, rank, trace, null space'},
+    {id:'m41',t:'Eigenvalues & eigenvectors — computation, diagonalisation, spectral theorem'},
+    {id:'m42',t:'Positive definite matrices — tests, Cholesky decomposition'},
+    {id:'m43',t:'SVD — decomposition, geometric meaning, low-rank approximation'},
+    {id:'m44',t:'Quadratic forms — connection to covariance matrices, definiteness'},
+    {id:'m45',t:'Systems of equations — existence, uniqueness, Gaussian elimination'},
+    {id:'m46',t:'Projections — orthogonal projection, Gram-Schmidt, QR decomposition'},
+  ]},
+  {id:'ms5',title:'Calculus & Analysis',tag:'math',items:[
+    {id:'m47',t:'Differentiation — chain rule, product rule, implicit differentiation'},
+    {id:'m48',t:'Integration — by parts, substitution, improper integrals, Fubini'},
+    {id:'m49',t:'Taylor / Maclaurin series — expansion, remainder, standard series'},
+    {id:'m50',t:'Multivariate calculus — gradient, Hessian, Jacobian'},
+    {id:'m51',t:'Lagrange multipliers — constrained optimisation setup and solve'},
+    {id:'m52',t:'Series convergence — ratio test, root test, comparison'},
+    {id:'m53',t:'ODEs — separation of variables, integrating factor, characteristic eq'},
+    {id:'m54',t:'L\'Hôpital\'s rule — when to use and when not to'},
+  ]},
+];
+
+function getMaths(){ try{return JSON.parse(localStorage.getItem(MATHS_KEY)||'{}');}catch(e){return{};} }
+function saveMaths(s){ try{localStorage.setItem(MATHS_KEY,JSON.stringify(s));}catch(e){} }
+
+function renderMaths(){
+  const content=document.getElementById('content');
+  content.innerHTML='';
+  document.getElementById('add-area').innerHTML='';
+  const ms=getMaths();
+
+  const allItems=MATHS.flatMap(s=>s.items);
+  const mastered=allItems.filter(i=>(ms[i.id]||0)>=3).length;
+  const pct=Math.round(mastered/allItems.length*100);
+
+  const prog=document.createElement('div');
+  prog.innerHTML=`
+    <div style="background:var(--bg2);border:0.5px solid var(--border);border-radius:var(--radius);padding:13px 14px;margin-bottom:14px">
+      <div style="font-size:14px;font-weight:700;color:var(--text);margin-bottom:3px">Maths mastery</div>
+      <div style="font-family:'DM Mono',monospace;font-size:11px;color:var(--text3);margin-bottom:8px">${mastered}/${allItems.length} mastered · rate 1–5 stars per topic</div>
+      <div style="height:3px;background:var(--bg4);border-radius:99px;overflow:hidden"><div style="height:100%;background:var(--accent);border-radius:99px;width:${pct}%;transition:width 0.4s"></div></div>
+      <div style="font-family:'DM Mono',monospace;font-size:10px;color:var(--accent);margin-top:4px">${pct}% — 3+ stars = mastered</div>
+    </div>
+  `;
+  content.appendChild(prog);
+
+  MATHS.forEach(sec=>{
+    const secMastered=sec.items.filter(i=>(ms[i.id]||0)>=3).length;
+    const sh=document.createElement('div');
+    sh.className='section-head';
+    sh.style.marginBottom='8px';
+    sh.innerHTML=`<span>${sec.title}</span><span>${secMastered}/${sec.items.length}</span>`;
+    content.appendChild(sh);
+
+    sec.items.forEach(item=>{
+      const r=ms[item.id]||0;
+      const el=document.createElement('div');
+      el.className='item'+(r>=3?' done':'');
+      el.style.cursor='default';
+      let stars='';
+      for(let i=1;i<=5;i++) stars+=`<span class="mstar ${r>=i?'on':''}" onclick="setMaths('${item.id}',${i})">★</span>`;
+      el.innerHTML=`
+        <div class="checkbox ${r>=3?'checked':''}"></div>
+        <div class="item-body">
+          <div class="item-text">${item.t}</div>
+          <span class="item-tag tag-${sec.tag}">${sec.tag}</span>
+        </div>
+        <div class="mstars">${stars}</div>
+      `;
+      content.appendChild(el);
+    });
+    const sp=document.createElement('div');
+    sp.style.marginBottom='14px';
+    content.appendChild(sp);
+  });
+}
+
+function setMaths(id,val){
+  const ms=getMaths();
+  ms[id]=(ms[id]===val)?0:val;
+  saveMaths(ms);
+  renderMaths();
+}
+
+/* ── NOTES ── */
+function getNotes(){ try{return JSON.parse(localStorage.getItem(NOTES_KEY)||'[]');}catch(e){return[];} }
+function saveNotes(a){ try{localStorage.setItem(NOTES_KEY,JSON.stringify(a));}catch(e){} }
+
+function renderNotes(){
+  const content=document.getElementById('content');
+  content.innerHTML='';
+  const notes=getNotes();
+  if(!notes.length){
+    content.innerHTML='<div class="empty-state">No notes yet.</div>';
+  } else {
+    [...notes].reverse().forEach(note=>{
+      const card=document.createElement('div');
+      card.className='note-card';
+      card.innerHTML=`
+        <button class="note-del" onclick="delNote('${note.id}')">✕</button>
+        <textarea id="nt-${note.id}">${note.text}</textarea>
+        <div class="note-date">${note.date}</div>
+      `;
+      content.appendChild(card);
+      const ta=card.querySelector('textarea');
+      ta.style.height='auto'; ta.style.height=ta.scrollHeight+'px';
+      ta.addEventListener('input',()=>{ note.text=ta.value; ta.style.height='auto'; ta.style.height=ta.scrollHeight+'px'; saveNotes(notes); });
+    });
+  }
+  document.getElementById('add-area').innerHTML=`
+    <div class="add-row">
+      <input class="add-input" id="new-note" placeholder="New note..."/>
+      <button class="add-btn" onclick="addNote()">+</button>
+    </div>
+  `;
+  document.getElementById('new-note').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addNote();}});
+}
+function addNote(){
+  const inp=document.getElementById('new-note');
+  const text=inp.value.trim(); if(!text)return;
+  const d=new Date();
+  const M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const notes=getNotes();
+  notes.push({id:'n'+Date.now(),text,date:d.getDate()+' '+M[d.getMonth()]+' '+d.getFullYear()});
+  saveNotes(notes); inp.value=''; renderNotes();
+}
+function delNote(id){ saveNotes(getNotes().filter(n=>n.id!==id)); renderNotes(); }
+
+/* ── TIMELINE ── */
+const TIMELINE=[
+  {phase:'Phase 1 — foundation',color:'#7fffb2',months:[
+    {label:'April – May 2026',cards:[
+      {id:'t1',tag:'prob',tl:'Probability',title:'Start the Green Book seriously',body:'Ch. 1 Brain Teasers + Ch. 3 Probability — 1 problem/day minimum. Use the Green Book tracker. Mark difficulty.'},
+      {id:'t2',tag:'leet',tl:'Leetcode',title:'Blind 75 — easy & medium in C++',body:'Arrays, strings, trees, DP. 3–4 problems/week. Understand patterns, don\'t memorise.'},
+      {id:'t3',tag:'cv',tl:'CV',title:'Strengthen Monte Carlo project',body:'Add Greeks (delta, gamma) and a vol smile. Quantify: "10M paths", speedup vs Python baseline.'},
+      {id:'t4',tag:'tip',tl:'Zetamac',title:'20 min Zetamac every day',body:'Optiver 8-in-80 is brutal. 20 min/day now means it\'s automatic by September.'},
+    ]},
+    {label:'June 2026',cards:[
+      {id:'t5',tag:'prob',tl:'Probability',title:'Green Book Ch. 5 — stochastic processes',body:'Itô\'s lemma, GBM, martingales. This separates quant researchers from traders in interviews.'},
+      {id:'t6',tag:'leet',tl:'Leetcode',title:'Move to Neetcode 150 mediums',body:'Graphs, sliding window, backtracking. 1 problem every 2 days. Consistency over volume.'},
+      {id:'t7',tag:'apps',tl:'Research',title:'Map out target firms',body:'Jane Street, Citadel, Optiver, IMC, Susquehanna, G-Research, HRT. Note what each tests.'},
+    ]},
+  ]},
+  {phase:'Phase 2 — intensity',color:'#c97aff',months:[
+    {label:'July 2026',cards:[
+      {id:'t8',tag:'prob',tl:'Finance',title:'Green Book Ch. 6 + timed drills',body:'Options, Black-Scholes, Greeks. Use tradinginterview.com timed drills — simulate pressure.'},
+      {id:'t9',tag:'leet',tl:'Leetcode',title:'C++ solutions only from now on',body:'Your C++ is a real edge — prop shops often run coding rounds in C++. Practice with STL.'},
+      {id:'t10',tag:'apps',tl:'Applications',title:'Write tailored CVs and cover letters',body:'Lead with C++/SIMD pricer. For each firm: systems (Citadel) vs maths (Jane Street) vs speed (Optiver).'},
+    ]},
+    {label:'August 2026',cards:[
+      {id:'t11',tag:'warn',tl:'Crunch',title:'Weekly mock interviews',body:'tradinginterview.com mock format. Talk through reasoning aloud — most candidates fail here, not on knowledge.'},
+      {id:'t12',tag:'prob',tl:'Review',title:'Re-do all hard Green Book problems',body:'Every 4★/5★ problem — redo from scratch, no notes. If you can\'t, it\'s still a gap.'},
+      {id:'t13',tag:'apps',tl:'Deadline',title:'Submit all applications — early August',body:'Jane Street, Optiver, G-Research fill on rolling basis. Late = missed spots. Don\'t wait.'},
+      {id:'t14',tag:'leet',tl:'Leetcode',title:'No new problems from late August',body:'Only rework problems you got wrong or took >20 min on. New problems now just create anxiety.'},
+    ]},
+  ]},
+  {phase:'Phase 3 — game time',color:'#4de8ff',months:[
+    {label:'September 2026',cards:[
+      {id:'t15',tag:'apps',tl:'OAs',title:'Online assessments + HireVue rounds',body:'Mental math (Optiver 8-in-80), coding OAs, probability MCQs. 5 months of prep — stay calm.'},
+      {id:'t16',tag:'prob',tl:'Interviews',title:'Technical interviews — pattern',body:'2–3 probability puzzles, 1 stochastic process Q, 1 markets Q, 1 coding. Your C++ pricer will come up.'},
+      {id:'t17',tag:'tip',tl:'Finals',title:'Superdays — prepare 3 stories',body:'Hard technical challenge, a failure + lesson, and why quant finance specifically (not just "I like maths").'},
+    ]},
+  ]},
+];
+
+function getTl(){ try{return JSON.parse(localStorage.getItem(TL_KEY)||'{}');}catch(e){return{};} }
+function saveTl(s){ try{localStorage.setItem(TL_KEY,JSON.stringify(s));}catch(e){} }
+
+function renderTimeline(){
+  const content=document.getElementById('content');
+  content.innerHTML='';
+  document.getElementById('add-area').innerHTML='';
+  const tl=getTl();
+  const allCards=TIMELINE.flatMap(p=>p.months.flatMap(m=>m.cards));
+  const done=allCards.filter(c=>tl[c.id]).length;
+  const pct=Math.round(done/allCards.length*100);
+
+  const prog=document.createElement('div');
+  prog.innerHTML=`<div class="tl-prog-bar"><div class="tl-prog-fill" style="width:${pct}%"></div></div><div class="tl-prog-label">${done}/${allCards.length} milestones done</div>`;
+  content.appendChild(prog);
+
+  TIMELINE.forEach(phase=>{
+    const ph=document.createElement('div');
+    ph.innerHTML=`<div class="tl-phase-hdr" style="border-color:${phase.color}">${phase.phase}</div>`;
+    content.appendChild(ph);
+    phase.months.forEach(month=>{
+      const md=document.createElement('div');
+      md.className='tl-month';
+      md.innerHTML=`<div class="tl-month-label">${month.label}</div>`;
+      month.cards.forEach(card=>{
+        const isDone=!!tl[card.id];
+        const cd=document.createElement('div');
+        cd.className='tl-card';
+        cd.style.opacity=isDone?'0.42':'1';
+        cd.innerHTML=`
+          <div class="tl-tag tl-tag-${card.tag}">${card.tl}</div>
+          <div class="tl-card-title" style="${isDone?'text-decoration:line-through':''}">${card.title}</div>
+          <div class="tl-card-body">${card.body}</div>
+          <div class="tl-toggle" onclick="toggleTl('${card.id}')">
+            <div class="tl-chk ${isDone?'checked':''}"></div>
+            <span class="tl-chk-label">${isDone?'done':'mark done'}</span>
+          </div>
+        `;
+        md.appendChild(cd);
+      });
+      content.appendChild(md);
+    });
+  });
+}
+function toggleTl(id){ const tl=getTl(); tl[id]=!tl[id]; saveTl(tl); renderTimeline(); }
+
+/* ── SWITCH TAB ── */
+function switchTab(tab){
+  currentTab=tab;
+  const tabs=['daily','maths','timeline','notes'];
+  document.querySelectorAll('.tab').forEach((el,i)=>el.classList.toggle('active',tabs[i]===tab));
+  if(tab==='daily') renderDaily();
+  else if(tab==='maths') renderMaths();
+  else if(tab==='timeline') renderTimeline();
+  else renderNotes();
+}
+
+/* ── INIT ── */
+setDate();
+renderDaily();
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
